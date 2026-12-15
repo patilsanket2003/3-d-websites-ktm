@@ -1,0 +1,300 @@
+.offers-band-wrap {
+  position: relative;
+  z-index: 25;
+  width: 100%;
+  height: 140px;
+  margin-top: -70px;
+  margin-bottom: -70px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.offers-band {
+  position: relative;
+  left: -4vw;
+  width: 108vw;
+  transform: rotate(-1.6deg);
+  background: var(--orange);
+  color: var(--ink);
+  border-top: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+  padding: 12px 0;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+}
+
+.offers-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.offers-set {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding-right: 28px;
+}
+
+.offers-item {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-variation-settings: "wdth" 68;
+  font-size: clamp(24px, 3vw, 38px);
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.offers-bars {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(22px, 2.8vw, 34px);
+  letter-spacing: -0.05em;
+  color: var(--ink);
+  opacity: 0.72;
+}
+
+/* Leaning Garage Doors Section */
+.doors-section {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--orange);
+  overflow: hidden;
+  padding-top: 48px;
+}
+
+.doors-row {
+  display: flex;
+  width: calc(100% + 12vw);
+  margin-left: -6vw;
+  height: 100%;
+  gap: 6px;
+}
+
+.door-item {
+  position: relative;
+  flex: 0 0 12.5%;
+  height: 100%;
+  background: var(--orange);
+  color: var(--ink);
+  transform: skewX(-6deg);
+  overflow: hidden;
+  cursor: pointer;
+  border-right: 4px solid var(--white);
+  transition:
+    flex 0.65s var(--ease-out),
+    background 0.4s ease;
+}
+
+.door-item.is-open {
+  flex: 1 1 50%;
+  background: #ebe7df;
+}
+
+.door-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform: skewX(6deg);
+  padding: clamp(26px, 4vh, 52px) clamp(24px, 4vw, 56px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.door-item:first-child .door-inner {
+  padding-left: clamp(44px, 7vw, 110px);
+}
+
+.door-item:last-child .door-inner {
+  padding-right: clamp(44px, 7vw, 110px);
+}
+
+.door-closed-label {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-variation-settings: "wdth" 54;
+  font-size: clamp(24px, 2.6vw, 36px);
+  text-transform: uppercase;
+  line-height: 0.9;
+  color: var(--ink);
+  transition: opacity 0.25s ease;
+}
+
+.door-item.is-open .door-closed-label {
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.door-print-art {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 135%;
+  height: 62%;
+  opacity: 0.85;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.door-item.is-open .door-print-art {
+  opacity: 0;
+}
+
+.door-open-content {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(16px);
+  transition:
+    opacity 0.45s ease 0.1s,
+    transform 0.55s var(--ease-out) 0.1s;
+}
+
+.door-item.is-open .door-open-content {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.door-open-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-variation-settings: "wdth" 115;
+  font-size: clamp(44px, 7.5vw, 112px);
+  line-height: 0.84;
+  text-transform: uppercase;
+  color: var(--orange);
+  letter-spacing: -0.02em;
+}
+
+.door-open-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.9fr) 1.2fr;
+  align-items: end;
+  gap: 24px;
+  flex: 1;
+  padding-bottom: 12px;
+}
+
+.door-copy-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.door-line {
+  font-size: clamp(15px, 1.35vw, 18px);
+  line-height: 1.45;
+  color: var(--ink);
+  max-width: 28ch;
+}
+
+.door-models {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 260px;
+}
+
+.door-model-btn {
+  position: relative;
+  text-align: left;
+  padding: 6px 0 6px 14px;
+  border-top: 1px solid rgba(11, 11, 12, 0.12);
+  opacity: 0.58;
+  transition: opacity 0.25s ease;
+}
+
+.door-model-btn.is-active {
+  opacity: 1;
+}
+
+.door-model-btn.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+  background: var(--orange);
+  transform: skewX(-14deg);
+}
+
+.door-model-name {
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.door-model-price {
+  font-size: 13px;
+  color: rgba(11, 11, 12, 0.65);
+}
+
+.door-visual-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.door-svg-stage {
+  width: min(460px, 100%);
+  height: auto;
+  max-height: 54vh;
+  object-fit: contain;
+  filter: drop-shadow(0 28px 26px rgba(11, 11, 12, 0.28));
+}
+
+.door-print-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: grayscale(1) contrast(1.45) brightness(0.75);
+  mix-blend-mode: multiply;
+}
+
+@media (max-width: 900px) {
+  .doors-row {
+    flex-direction: column;
+    width: 100%;
+    margin-left: 0;
+    gap: 4px;
+  }
+  .door-item {
+    flex: 0 0 54px;
+    width: 100%;
+    transform: none;
+    border-right: none;
+    border-bottom: 2px solid var(--white);
+  }
+  .door-item.is-open {
+    flex: 1 1 auto;
+  }
+  .door-inner {
+    transform: none;
+    padding: 14px var(--gutter);
+  }
+  .door-open-body {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  .door-visual-col {
+    display: none;
+  }
+}
+

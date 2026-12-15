@@ -1,0 +1,69 @@
+.hl-root {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.22em;
+  font-family: var(--font-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  user-select: none;
+}
+
+.hl-word {
+  display: inline-flex;
+  align-items: baseline;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+  white-space: nowrap;
+}
+
+.hl-char {
+  display: inline-block;
+  font-variation-settings: "wdth" 62;
+  transform: translateY(115%) skewX(-26deg);
+  opacity: 0;
+  transition: color 0.18s ease;
+  will-change: transform, font-variation-settings;
+}
+
+.hl-root.is-visible .hl-char {
+  transform: translateY(0) skewX(0deg);
+  opacity: 1;
+  transition:
+    transform 0.9s var(--ease-out),
+    opacity 0.5s ease,
+    color 0.18s ease;
+  transition-delay: var(--enter-delay, 0ms);
+}
+
+.hl-root.is-ready .hl-char {
+  transition-delay: 0ms;
+}
+
+/* Touch / reduced motion fallback: whole words rise simply */
+.hl-simple-word {
+  display: inline-block;
+  transform: translateY(40%);
+  opacity: 0;
+  transition:
+    transform 0.75s var(--ease-out),
+    opacity 0.55s ease;
+  transition-delay: var(--enter-delay, 0ms);
+}
+
+.hl-root.is-visible .hl-simple-word {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-char,
+  .hl-simple-word {
+    transform: none !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+}
+

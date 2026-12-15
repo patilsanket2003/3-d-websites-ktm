@@ -1,0 +1,29 @@
+:root {
+  /* Core Palette (KTM Bikeville DNA) */
+  --ink: #0b0b0c;
+  --coal: #151517;
+  --steel: #8f9297;
+  --bone: #e8e4dd;
+  --white: #f7f5f2;
+  --orange: #ff6600;
+  --deep-orange: #d94e00;
+  --cobalt: #1d63ff;
+  --hot: var(--orange);
+
+  /* Layout & Rhythm */
+  --gutter: clamp(20px, 4vw, 72px);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --bar: 0px;
+
+  /* Typography */
+  --font-display: "Saira", system-ui, -apple-system, sans-serif;
+  --font-body: "Saira", system-ui, -apple-system, sans-serif;
+
+  /* Radii */
+  --pill-radius: 999px;
+}
+
+.on-orange {
+  --hot: var(--white);
+}
+

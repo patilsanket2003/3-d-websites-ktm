@@ -1,0 +1,232 @@
+.footer-section {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bone);
+  padding: clamp(14px, 2vw, 24px);
+  display: flex;
+}
+
+.footer-plate {
+  position: relative;
+  width: 100%;
+  border-radius: 26px;
+  background: var(--orange);
+  color: var(--ink);
+  padding: clamp(28px, 4.5vh, 52px) var(--gutter) clamp(24px, 3vh, 36px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  box-shadow: 0 28px 60px rgba(11, 11, 12, 0.16);
+}
+
+.footer-bolt {
+  position: absolute;
+  top: 18px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1b1b1e;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.25),
+    0 2px 0 rgba(255, 255, 255, 0.25);
+  display: grid;
+  place-items: center;
+}
+
+.footer-bolt::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--bone);
+  clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+}
+
+.footer-bolt--left {
+  left: 18px;
+}
+
+.footer-bolt--right {
+  right: 18px;
+}
+
+.footer-top {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  align-items: center;
+  gap: 24px;
+  padding-top: 12px;
+  z-index: 3;
+}
+
+.footer-headline-mask {
+  overflow: hidden;
+}
+
+.footer-headline {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-variation-settings: "wdth" 64;
+  font-size: clamp(44px, 6.8vw, 102px);
+  line-height: 0.84;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.footer-chrome-word {
+  display: inline-block;
+  font-variation-settings: "wdth" 110;
+  background: linear-gradient(
+    110deg,
+    #0b0b0c 20%,
+    #f7f5f2 46%,
+    #ffffff 50%,
+    #0b0b0c 72%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: chromeHeadlight 4.2s ease-in-out infinite;
+}
+
+@keyframes chromeHeadlight {
+  0%,
+  100% {
+    background-position: 110% 0;
+  }
+  50% {
+    background-position: -30% 0;
+  }
+}
+
+.footer-sub {
+  margin: 18px 0 22px;
+  font-size: 16px;
+  font-weight: 500;
+  max-width: 40ch;
+}
+
+.footer-vehicle-stage {
+  position: relative;
+  height: clamp(190px, 28vh, 270px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+.footer-vehicle-svg {
+  width: min(360px, 90%);
+  height: auto;
+  max-height: 250px;
+  object-fit: contain;
+  transform-origin: 20% 84%;
+  filter: drop-shadow(0 18px 20px rgba(11, 11, 12, 0.34));
+  will-change: transform;
+}
+
+/* Road strip */
+.footer-road {
+  position: relative;
+  margin: 18px calc(var(--gutter) * -1) 24px;
+  height: 36px;
+  background: var(--ink);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.footer-road-dashes {
+  display: flex;
+  gap: 36px;
+  width: max-content;
+  will-change: transform;
+}
+
+.footer-road-dash {
+  width: 42px;
+  height: 4px;
+  background: var(--white);
+  flex-shrink: 0;
+}
+
+.footer-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  font-size: 14px;
+}
+
+.footer-col-title {
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.footer-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 6px 18px;
+  justify-content: start;
+}
+
+.footer-link {
+  font-weight: 600;
+  text-align: left;
+  transition: opacity 0.2s ease;
+}
+
+.footer-link:hover {
+  opacity: 0.65;
+}
+
+.footer-socials {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.footer-social-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 12px;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.footer-social-btn:hover {
+  background: var(--ink);
+  color: var(--orange);
+}
+
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 18px;
+  margin-top: 18px;
+  border-top: 1px solid rgba(11, 11, 12, 0.16);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .footer-top {
+    grid-template-columns: 1fr;
+  }
+  .footer-vehicle-stage {
+    height: 150px;
+  }
+  .footer-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+

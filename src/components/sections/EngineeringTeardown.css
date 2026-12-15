@@ -1,0 +1,129 @@
+.eng-section {
+  position: relative;
+  height: 340vh;
+  background: #0d0e11;
+}
+
+.eng-pin {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(circle at 55% 45%, #24211e 0%, #0d0e11 72%);
+}
+
+.eng-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.eng-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.eng-callout {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 102, 0, 0.55);
+  background: rgba(11, 11, 12, 0.72);
+  backdrop-filter: blur(6px);
+  color: var(--white);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: opacity 0.25s ease;
+}
+
+.eng-callout::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--orange);
+  transform: translateY(-50%);
+  box-shadow: 0 0 12px var(--orange);
+}
+
+.eng-captions {
+  position: absolute;
+  left: var(--gutter);
+  bottom: calc(36px + var(--bar));
+  z-index: 6;
+  max-width: min(520px, 86vw);
+  pointer-events: none;
+}
+
+.eng-caption-block {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.45s ease,
+    transform 0.55s var(--ease-out);
+}
+
+.eng-caption-block.is-active {
+  position: relative;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.eng-title {
+  font-size: clamp(32px, 4.6vw, 60px);
+  color: var(--white);
+}
+
+.eng-sub {
+  margin-top: 8px;
+  font-size: 15px;
+  color: rgba(247, 245, 242, 0.78);
+}
+
+.eng-progress-pill {
+  position: absolute;
+  right: var(--gutter);
+  bottom: calc(38px + var(--bar));
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(247, 245, 242, 0.08);
+  border: 1px solid rgba(247, 245, 242, 0.14);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--white);
+}
+
+@media (max-width: 720px) {
+  .eng-progress-pill {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eng-section {
+    height: 100vh;
+  }
+}
+

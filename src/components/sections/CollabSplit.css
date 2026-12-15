@@ -1,0 +1,88 @@
+.trade-section {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--ink);
+  overflow: hidden;
+  display: flex;
+}
+
+.trade-side {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(36px, 6vh, 72px) var(--gutter);
+  transition: flex 0.72s var(--ease-out);
+  overflow: hidden;
+}
+
+.trade-side--left {
+  background:
+    radial-gradient(circle at 22% 28%, rgba(255, 102, 0, 0.25), transparent 55%),
+    linear-gradient(145deg, #16171c 0%, #0b0b0c 100%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6vw) 100%, 0 100%);
+  margin-right: -6vw;
+  z-index: 2;
+}
+
+.trade-side--right {
+  background:
+    radial-gradient(circle at 75% 32%, rgba(29, 99, 255, 0.24), transparent 55%),
+    linear-gradient(145deg, #1a1513 0%, #0d0d0f 100%);
+  padding-left: calc(var(--gutter) + 5vw);
+}
+
+.trade-grid-bg {
+  position: absolute;
+  inset: -10%;
+  background-image:
+    linear-gradient(rgba(247, 245, 242, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(247, 245, 242, 0.05) 1px, transparent 1px);
+  background-size: 46px 46px;
+  pointer-events: none;
+  transition: transform 0.6s var(--ease-out);
+}
+
+@media (hover: hover) {
+  .trade-side:hover {
+    flex: 1.45;
+  }
+  .trade-side:hover .trade-grid-bg {
+    transform: scale(1.06);
+  }
+}
+
+.trade-content {
+  position: relative;
+  z-index: 3;
+  max-width: 36ch;
+}
+
+.trade-title {
+  font-size: clamp(34px, 4.6vw, 64px);
+  color: var(--white);
+}
+
+.trade-desc {
+  margin: 12px 0 22px;
+  font-size: 16px;
+  color: rgba(247, 245, 242, 0.78);
+}
+
+@media (max-width: 820px) {
+  .trade-section {
+    flex-direction: column;
+  }
+  .trade-side--left {
+    clip-path: none;
+    margin-right: 0;
+    border-bottom: 3px solid var(--orange);
+  }
+  .trade-side--right {
+    padding-left: var(--gutter);
+  }
+}
+

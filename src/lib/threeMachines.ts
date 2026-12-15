@@ -1,0 +1,433 @@
+import * as THREE from "three";
+import { FINISHES, FinishId, LightingLook, SystemModel } from "@/data/systems";
+import bikeMetaRaw from "../../public/bikes/metadata.json";
+
+interface BikeMetaEntry {
+  width: number;
+  height: number;
+  aspect: number;
+  rearTyre: [number, number];
+  frontTyre: [number, number];
+  headlight: [number, number];
+  hasMask: boolean;
+}
+
+const BIKE_META = bikeMetaRaw as unknown as Record<string, BikeMetaEntry>;
+
+export interface BuiltMachine {
+  group: THREE.Group;
+  bodyPivot: THREE.Group;
+  primaryMaterials: THREE.MeshStandardMaterial[];
+  emissiveMaterials: THREE.MeshStandardMaterial[];
+  animatedParts: THREE.Object3D[];
+  beamCone: THREE.Mesh;
+  floorPatch: THREE.Mesh;
+  shadowDisc: THREE.Mesh;
+  setFinish: (finishId: FinishId) => void;
+  setDim: (factor: number) => void;
+  setMotionBlur: (amount: number) => void;
+  setLook: (look: LightingLook) => void;
+}
+
+const textureLoader = typeof window !== "undefined" ? new THREE.TextureLoader() : null;
+const textureCache = new Map<string, THREE.Texture>();
+
+function getTexture(url: string, srgb = false): THREE.Texture {
+  const key = `${url}::${srgb ? "srgb" : "lin"}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  if (!textureLoader) {
+    return new THREE.Texture();
+  }
+  const tex = textureLoader.load(url);
+  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  textureCache.set(key, tex);
+  return tex;
+}
+
+const BIKE_VERT = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform float uRelief;
+  uniform vec3 uRestCam;
+
+  varying vec2 vUv;
+  varying float vDepth;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vUv = uv;
+    float depth = texture2D(uMap, uv).b;
+    vDepth = depth;
+
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vec3 toCam = normalize(uRestCam - worldPos.xyz);
+    worldPos.xyz += toCam * (depth - 0.42) * uRelief;
+    vWorldPos = worldPos.xyz;
+
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
+  }
+`;
+
+const BIKE_FRAG = /* glsl */ `
+  uniform sampler2D uPhoto;
+  uniform sampler2D uMap;
+  uniform sampler2D uMask;
+  uniform float uHasMask;
+  uniform vec3 uFinishPrimary;
+  uniform vec3 uFinishTrim;
+  uniform float uFinishAmount;
+  uniform float uDim;
+  uniform float uBlur;
+  uniform float uTime;
+
+  uniform vec3 uKeyColor;
+  uniform vec3 uKeyDir;
+  uniform float uKeyIntensity;
+  uniform vec3 uFillColor;
+  uniform vec3 uRimColor;
+  uniform float uRimSide;
+  uniform float uHeadlightOn;
+  uniform vec2 uHeadlightUv;
+
+  varying vec2 vUv;
+  varying float vDepth;
+  varying vec3 vWorldPos;
+
+  vec3 repaintColor(vec3 col, vec2 uv) {
+    if (uFinishAmount <= 0.005) return col;
+
+    float cmax = max(max(col.r, col.g), col.b);
+    float cmin = min(min(col.r, col.g), col.b);
+    float sat = cmax > 0.001 ? (cmax - cmin) / cmax : 0.0;
+
+    // Detect KTM orange pixels in photo
+    float isRedDom = smoothstep(0.02, 0.14, col.r - col.g);
+    float isOrangeHue = smoothstep(0.0, 0.12, col.g - col.b * 0.85) * smoothstep(0.85, 0.35, col.g / max(col.r, 0.001));
+    float isOrange = isRedDom * isOrangeHue * smoothstep(0.32, 0.58, sat) * smoothstep(0.12, 0.28, cmax);
+
+    float shade = pow(clamp(cmax, 0.0, 1.0), 1.18);
+    float specWhite = smoothstep(0.82, 0.98, cmin);
+    vec3 paintedOrange = mix(uFinishPrimary * shade * 1.12, col, specWhite * 0.85);
+
+    if (uHasMask > 0.5) {
+      vec3 m = texture2D(uMask, uv).rgb;
+      float panelMask = m.r;
+      float panelShade = m.g;
+      float trimMask = m.b;
+
+      vec3 pCol = mix(uFinishPrimary * pow(max(panelShade, 0.08), 1.05) * 1.08, col, specWhite * 0.78);
+      vec3 tCol = mix(uFinishTrim * pow(max(cmax, 0.1), 1.15) * 1.08, col, specWhite * 0.78);
+
+      vec3 outCol = mix(col, pCol, panelMask * uFinishAmount);
+      outCol = mix(outCol, tCol, trimMask * uFinishAmount);
+      return outCol;
+    }
+
+    return mix(col, paintedOrange, isOrange * uFinishAmount);
+  }
+
+  void main() {
+    vec4 tex = texture2D(uPhoto, vUv);
+
+    // Horizontal motion blur during ride-in
+    if (uBlur > 0.002) {
+      vec4 acc = vec4(0.0);
+      for (int i = -5; i <= 5; i++) {
+        float fi = float(i) / 5.0;
+        vec2 suv = clamp(vUv + vec2(fi * uBlur, 0.0), 0.002, 0.998);
+        acc += texture2D(uPhoto, suv);
+      }
+      tex = acc / 11.0;
+    }
+
+    if (tex.a < 0.06) discard;
+
+    vec3 baseCol = repaintColor(tex.rgb, vUv);
+
+    // Decode surface normal from RG map
+    vec3 mapSample = texture2D(uMap, vUv).rgb;
+    vec3 normal = normalize(vec3((mapSample.rg - 0.5) * 2.0, 0.72));
+
+    // Wrapped key light + ambient fill + floor bounce
+    float ndl = dot(normal, normalize(uKeyDir));
+    float wrapKey = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
+    float bounce = clamp(-normal.y * 0.5 + 0.5, 0.0, 1.0) * 0.24;
+
+    vec3 lighting =
+      uFillColor * 0.52 +
+      vec3(1.0, 0.65, 0.35) * bounce * 0.35 +
+      uKeyColor * wrapKey * uKeyIntensity * 0.62;
+
+    // Subtle specular highlight
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    vec3 H = normalize(normalize(uKeyDir) + V);
+    float spec = pow(max(dot(normal, H), 0.0), 22.0) * 0.28 * uKeyIntensity;
+
+    // Sweeping strip light across bodywork
+    float stripPos = fract(uTime * 0.14) * 2.2 - 0.6;
+    float strip = exp(-pow((vUv.x + normal.x * 0.18 - stripPos) * 5.2, 2.0)) * 0.16;
+
+    // Silhouette rim light
+    float rim = (1.0 - smoothstep(0.05, 0.55, vDepth)) * max(0.0, normal.x * uRimSide + 0.45);
+    vec3 rimGlow = uRimColor * rim * 0.42;
+
+    // Headlight lens flare when lit
+    float hlUvY = 1.0 - uHeadlightUv.y;
+    float hlDist = distance(vUv, vec2(uHeadlightUv.x, hlUvY));
+    float hlFlare = exp(-(hlDist * hlDist) / 0.0028) * uHeadlightOn * 1.15;
+
+    vec3 finalCol = baseCol * lighting + vec3(spec + strip) + rimGlow + vec3(1.0, 0.95, 0.88) * hlFlare;
+
+    // Soft highlight rolloff so orange stays vibrant
+    finalCol = finalCol / (1.0 + finalCol * 0.14);
+    finalCol *= mix(0.42, 1.0, uDim);
+
+    gl_FragColor = vec4(finalCol, tex.a);
+  }
+`;
+
+const MIRROR_FRAG = /* glsl */ `
+  uniform sampler2D uPhoto;
+  uniform sampler2D uMask;
+  uniform float uHasMask;
+  uniform vec3 uFinishPrimary;
+  uniform vec3 uFinishTrim;
+  uniform float uFinishAmount;
+  uniform float uDim;
+  uniform float uTime;
+
+  varying vec2 vUv;
+
+  void main() {
+    float distFromBottom = clamp(1.0 - vUv.y, 0.0, 1.0);
+    float ripple = sin(vUv.y * 90.0 + uTime * 2.0) * 0.004 * distFromBottom;
+    vec2 ruv = clamp(vec2(vUv.x + ripple, vUv.y), 0.002, 0.998);
+
+    vec4 tex = texture2D(uPhoto, ruv);
+    if (tex.a < 0.1) discard;
+
+    vec3 col = tex.rgb;
+    if (uFinishAmount > 0.01) {
+      float cmax = max(max(col.r, col.g), col.b);
+      float cmin = min(min(col.r, col.g), col.b);
+      float sat = cmax > 0.001 ? (cmax - cmin) / cmax : 0.0;
+      if (uHasMask > 0.5) {
+        vec3 m = texture2D(uMask, ruv).rgb;
+        col = mix(col, uFinishPrimary * m.g, m.r * uFinishAmount);
+        col = mix(col, uFinishTrim * cmax, m.b * uFinishAmount);
+      } else if (col.r > col.g * 1.25 && sat > 0.35) {
+        col = mix(col, uFinishPrimary * cmax, uFinishAmount);
+      }
+    }
+
+    float fade = smoothstep(0.62, 0.0, distFromBottom) * 0.38;
+    gl_FragColor = vec4(col * mix(0.35, 1.0, uDim), tex.a * fade);
+  }
+`;
+
+const SHADOW_FRAG = /* glsl */ `
+  uniform sampler2D uPhoto;
+  uniform float uDim;
+  varying vec2 vUv;
+
+  void main() {
+    float a = texture2D(uPhoto, vUv).a;
+    if (a < 0.1) discard;
+    float fade = smoothstep(0.0, 0.95, 1.0 - vUv.y);
+    gl_FragColor = vec4(0.0, 0.0, 0.0, a * 0.42 * (0.4 + 0.6 * fade) * uDim);
+  }
+`;
+
+/**
+ * Builds a depth-displaced, custom-shader-lit 3D photo cutout for a KTM bike,
+ * complete with wet floor reflection, cast silhouette shadow, and Night headlight cone.
+ */
+export function buildSystemMachine(
+  model: SystemModel,
+  initialFinish?: FinishId
+): BuiltMachine {
+  const group = new THREE.Group();
+  const bodyPivot = new THREE.Group();
+  group.add(bodyPivot);
+
+  const meta = BIKE_META[model.id] ?? {
+    width: 1024,
+    height: 860,
+    aspect: 1.19,
+    rearTyre: [0.16, 0.88] as [number, number],
+    frontTyre: [0.83, 0.99] as [number, number],
+    headlight: [0.68, 0.2] as [number, number],
+    hasMask: false,
+  };
+
+  // Scale plane so horizontal wheelbase = 2.0 units across all bikes
+  const wbNorm = Math.max(0.4, meta.frontTyre[0] - meta.rearTyre[0]);
+  const planeW = 2.0 / wbNorm;
+  const planeH = planeW / meta.aspect;
+
+  const photoTex = getTexture(`/bikes/${model.id}.webp`, true);
+  const mapTex = getTexture(`/bikes/${model.id}-map.webp`, false);
+  const maskTex = meta.hasMask
+    ? getTexture(`/bikes/${model.id}-mask.webp`, false)
+    : photoTex;
+
+  const chosenFinish = initialFinish ?? model.defaultFinish ?? "orange";
+  const finObj = FINISHES.find((f) => f.id === chosenFinish) ?? FINISHES[0];
+  const isDefaultFinish = chosenFinish === model.defaultFinish;
+
+  const uniforms = {
+    uPhoto: { value: photoTex },
+    uMap: { value: mapTex },
+    uMask: { value: maskTex },
+    uHasMask: { value: meta.hasMask ? 1.0 : 0.0 },
+    uRelief: { value: 0.42 },
+    uRestCam: { value: new THREE.Vector3(0, 1.5, 6.5) },
+    uFinishPrimary: { value: new THREE.Color(finObj.primaryHex) },
+    uFinishTrim: { value: new THREE.Color(finObj.frameHex) },
+    uFinishAmount: { value: isDefaultFinish ? 0.0 : 1.0 },
+    uDim: { value: 1.0 },
+    uBlur: { value: 0.0 },
+    uTime: { value: 0.0 },
+    uKeyColor: { value: new THREE.Color("#fff9f2") },
+    uKeyDir: { value: new THREE.Vector3(0.3, 0.9, 0.5) },
+    uKeyIntensity: { value: 1.55 },
+    uFillColor: { value: new THREE.Color("#9298a6") },
+    uRimColor: { value: new THREE.Color("#ff7722") },
+    uRimSide: { value: 1.0 },
+    uHeadlightOn: { value: 0.25 },
+    uHeadlightUv: { value: new THREE.Vector2(...meta.headlight) },
+  };
+
+  // Subdivided 156x120 plane for vertex depth displacement
+  const planeGeo = new THREE.PlaneGeometry(planeW, planeH, 156, 120);
+  const bikeMat = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: BIKE_VERT,
+    fragmentShader: BIKE_FRAG,
+    transparent: true,
+    depthWrite: true,
+    side: THREE.DoubleSide,
+  });
+
+  const bikeMesh = new THREE.Mesh(planeGeo, bikeMat);
+  // Sit tyres on ground y = 0
+  const groundAnchorY = planeH * 0.5 - (1.0 - meta.frontTyre[1]) * planeH;
+  bikeMesh.position.set(0, groundAnchorY, 0);
+  bodyPivot.add(bikeMesh);
+
+  // Mirror reflection below floor y = 0
+  const mirrorMat = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: MIRROR_FRAG,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const mirrorMesh = new THREE.Mesh(new THREE.PlaneGeometry(planeW, planeH), mirrorMat);
+  mirrorMesh.scale.y = -1;
+  mirrorMesh.position.set(0, -groundAnchorY + 0.02, 0.02);
+  group.add(mirrorMesh);
+
+  // Cast silhouette shadow flat on the concrete floor
+  const shadowMat = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: SHADOW_FRAG,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const shadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(planeW, planeH * 0.65), shadowMat);
+  shadowMesh.rotation.x = -Math.PI / 2;
+  shadowMesh.position.set(-0.22, 0.008, -planeH * 0.25);
+  group.add(shadowMesh);
+
+  // Volumetric headlight cone (Night look)
+  const hlWorldX = (meta.headlight[0] - 0.5) * planeW;
+  const hlWorldY = (1.0 - meta.headlight[1]) * planeH - (1.0 - meta.frontTyre[1]) * planeH;
+
+  const beamGeo = new THREE.ConeGeometry(0.95, 3.4, 24, 1, true);
+  beamGeo.translate(0, -1.7, 0);
+  beamGeo.rotateZ(Math.PI / 2);
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color("#9cc9ff"),
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const beamCone = new THREE.Mesh(beamGeo, beamMat);
+  beamCone.position.set(hlWorldX, Math.max(0.6, hlWorldY), 0.1);
+  bodyPivot.add(beamCone);
+
+  // Floor light patch ahead of front tyre
+  const patchGeo = new THREE.CircleGeometry(1.15, 24);
+  patchGeo.rotateX(-Math.PI / 2);
+  const patchMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color("#88bfff"),
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const floorPatch = new THREE.Mesh(patchGeo, patchMat);
+  floorPatch.position.set(planeW * 0.65, 0.015, 0.15);
+  floorPatch.scale.set(1.5, 1, 0.7);
+  group.add(floorPatch);
+
+  // Compatibility shadow disc handle
+  const shadowDisc = shadowMesh;
+
+  return {
+    group,
+    bodyPivot,
+    primaryMaterials: [],
+    emissiveMaterials: [],
+    animatedParts: [],
+    beamCone,
+    floorPatch,
+    shadowDisc,
+    setFinish(nextId: FinishId) {
+      const f = FINISHES.find((item) => item.id === nextId) ?? FINISHES[0];
+      uniforms.uFinishPrimary.value.set(f.primaryHex);
+      uniforms.uFinishTrim.value.set(f.frameHex);
+      uniforms.uFinishAmount.value = nextId === model.defaultFinish ? 0.0 : 1.0;
+    },
+    setDim(factor: number) {
+      uniforms.uDim.value = factor;
+      uniforms.uHeadlightOn.value = factor > 0.7 ? 0.35 : 0.05;
+    },
+    setMotionBlur(amount: number) {
+      uniforms.uBlur.value = amount;
+    },
+    setLook(look: LightingLook) {
+      uniforms.uKeyColor.value.set(look.keyColor);
+      uniforms.uKeyDir.value.set(...look.keyDir);
+      uniforms.uKeyIntensity.value = look.keyIntensity;
+      uniforms.uFillColor.value.set(look.fillColor);
+      uniforms.uRimColor.value.set(look.rimColor);
+      uniforms.uRimSide.value = look.rimSide;
+      uniforms.uHeadlightOn.value = Math.max(0.2, look.beamIntensity);
+      uniforms.uTime.value = performance.now() * 0.001;
+      shadowMesh.position.x = -0.15 - look.shadowLength * 0.35;
+      shadowMesh.scale.x = 0.85 + look.shadowLength * 0.35;
+    },
+  };
+}

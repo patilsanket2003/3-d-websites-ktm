@@ -1,0 +1,22 @@
+.slats-overlay {
+  position: fixed;
+  inset: -5vh -12vw;
+  z-index: 950;
+  display: flex;
+  pointer-events: none;
+  transform: skewX(-8deg);
+}
+
+.slat-bar {
+  flex: 1;
+  height: 100%;
+  background: var(--orange);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.slat-bar:nth-child(even) {
+  background: #f05a00;
+}
+

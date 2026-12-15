@@ -1,0 +1,165 @@
+.gallery-section {
+  position: relative;
+  height: 620vh;
+  background: var(--white);
+}
+
+.gallery-pin {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--white);
+}
+
+.gallery-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.gallery-end-card {
+  position: absolute;
+  left: var(--gutter);
+  bottom: calc(92px + var(--bar));
+  max-width: 48ch;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: rgba(11, 11, 12, 0.84);
+  backdrop-filter: blur(12px);
+  color: var(--white);
+  z-index: 8;
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  transition:
+    opacity 0.5s ease,
+    transform 0.6s var(--ease-out);
+}
+
+.gallery-end-card.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.gallery-end-rating {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 28px;
+  color: var(--orange);
+  margin-bottom: 6px;
+}
+
+.gallery-end-copy {
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(247, 245, 242, 0.85);
+}
+
+/* Projected Configure plates on plinths */
+.gallery-plinth-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.gallery-plinth-btn {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  background: var(--ink);
+  color: var(--white);
+  border-radius: 4px;
+  overflow: hidden;
+  transform-origin: bottom center;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  transition: transform 0.3s var(--ease-out);
+}
+
+.gallery-plinth-btn:hover {
+  transform: translate(-50%, -108%) scale(1.04);
+}
+
+.gallery-plinth-name {
+  padding: 5px 10px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gallery-plinth-cta {
+  padding: 5px 10px;
+  background: var(--orange);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+/* Bottom room navigation plates */
+.gallery-rooms {
+  position: absolute;
+  left: 50%;
+  bottom: calc(22px + var(--bar));
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+}
+
+.gallery-room-plate {
+  padding: 10px 22px;
+  background: var(--ink);
+  color: var(--white);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  transform: skewX(-14deg);
+  transition:
+    background 0.3s ease,
+    color 0.3s ease,
+    transform 0.3s var(--ease-out);
+}
+
+.gallery-room-plate span {
+  display: inline-block;
+  transform: skewX(14deg);
+}
+
+.gallery-room-plate.is-active {
+  background: var(--orange);
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .gallery-room-plate {
+    padding: 8px 14px;
+    font-size: 12px;
+  }
+  .gallery-end-card {
+    right: var(--gutter);
+    bottom: calc(74px + var(--bar));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-section {
+    height: 100vh;
+  }
+}
+
