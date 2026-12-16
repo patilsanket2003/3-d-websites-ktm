@@ -4,7 +4,7 @@
   height: 100dvh;
   background: var(--white);
   color: var(--ink);
-  padding: clamp(46px, 7vh, 84px) 0 clamp(24px, 4vh, 42px);
+  padding: clamp(98px, 12.5vh, 132px) 0 clamp(24px, 4vh, 42px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -131,14 +131,16 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%) scale(0.85);
-  width: 58px;
-  height: 58px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background: var(--orange);
+  background: rgba(255, 102, 0, 0.9);
   color: var(--ink);
   display: grid;
   place-items: center;
   opacity: 0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  z-index: 3;
   transition:
     opacity 0.25s ease,
     transform 0.35s var(--ease-out);

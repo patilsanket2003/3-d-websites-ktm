@@ -9,6 +9,23 @@ import { HeatingParagraph } from "../ui/RollingText";
 import { Button, IconButton } from "../ui/Button";
 import "./ShowcaseWheel.css";
 
+const reelBikeImgCache = new Map<string, HTMLImageElement>();
+
+function getReelBikeImage(systemId: string, onLoad: () => void): HTMLImageElement {
+  const existing = reelBikeImgCache.get(systemId);
+  if (existing) {
+    if (!existing.complete) {
+      existing.addEventListener("load", onLoad, { once: true });
+    }
+    return existing;
+  }
+  const img = new Image();
+  img.addEventListener("load", onLoad, { once: true });
+  img.src = `/bikes/${systemId}.webp?v=3`;
+  reelBikeImgCache.set(systemId, img);
+  return img;
+}
+
 function ReelProceduralCanvas({
   reel,
   active,
@@ -26,104 +43,160 @@ function ReelProceduralCanvas({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const w = 260;
-    const h = 440;
+    const w = 390;
+    const h = 660;
     canvas.width = w;
     canvas.height = h;
 
-    let t = Math.random() * 10;
+    let t = (reel.id.charCodeAt(reel.id.length - 1) || 1) * 1.7;
     let rafId = 0;
+    let cancelled = false;
 
     const drawFrame = () => {
+      if (cancelled) return;
       const [c1, c2, c3] = reel.palette;
       const grad = ctx.createLinearGradient(0, 0, w, h);
       grad.addColorStop(0, c2);
-      grad.addColorStop(1, c3);
+      grad.addColorStop(0.55, c3 === "#f7f5f2" ? "#1e1f24" : c3);
+      grad.addColorStop(1, "#0b0b0c");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Asphalt track & motion lines
-      ctx.fillStyle = "rgba(255,255,255,0.04)";
+      // Ambient orange glow behind the motorcycle
+      const halo = ctx.createRadialGradient(w * 0.5, h * 0.48, 12, w * 0.5, h * 0.48, w * 0.62);
+      halo.addColorStop(0, "rgba(255, 102, 0, 0.34)");
+      halo.addColorStop(0.55, "rgba(255, 102, 0, 0.09)");
+      halo.addColorStop(1, "rgba(11, 11, 12, 0)");
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, w, h);
+
+      // Asphalt road perspective + moving lane dashes
+      ctx.fillStyle = "rgba(255,255,255,0.045)";
       ctx.beginPath();
-      ctx.moveTo(w * 0.15, h);
-      ctx.lineTo(w * 0.45, h * 0.35);
-      ctx.lineTo(w * 0.55, h * 0.35);
-      ctx.lineTo(w * 0.85, h);
+      ctx.moveTo(w * 0.08, h);
+      ctx.lineTo(w * 0.42, h * 0.46);
+      ctx.lineTo(w * 0.58, h * 0.46);
+      ctx.lineTo(w * 0.92, h);
       ctx.fill();
 
+      for (let d = 0; d < 5; d++) {
+        const p = (d / 5 + t * 0.45) % 1;
+        const yDash = h * 0.48 + Math.pow(p, 1.5) * h * 0.52;
+        const dh = 8 + p * 28;
+        ctx.fillStyle = `rgba(255, 102, 0, ${0.15 + p * 0.45})`;
+        ctx.fillRect(w * 0.5 - 2, yDash, 4, dh);
+      }
+
       if (reel.mode === "wireframe") {
-        // Speed tunnel + split headlight glow
         ctx.strokeStyle = c1;
         ctx.lineWidth = 2;
-        for (let i = 0; i < 8; i++) {
-          const z = (i / 8 + t * 0.18) % 1;
-          const size = 24 + Math.pow(z, 1.8) * 230;
-          ctx.globalAlpha = 0.25 + z * 0.75;
-          ctx.strokeRect(w / 2 - size / 2, h * 0.44 - size / 2, size, size);
+        for (let i = 0; i < 6; i++) {
+          const z = (i / 6 + t * 0.16) % 1;
+          const size = 40 + Math.pow(z, 1.7) * 290;
+          ctx.globalAlpha = 0.12 + z * 0.35;
+          ctx.strokeRect(w / 2 - size / 2, h * 0.46 - size / 2, size, size);
         }
         ctx.globalAlpha = 1;
       } else if (reel.mode === "neural") {
-        // Burnout tire smoke rings
-        for (let r = 20; r < 145; r += 24) {
-          ctx.strokeStyle = r % 48 === 20 ? c1 : "rgba(247,245,242,0.22)";
+        // Burnout tire smoke plumes around rear wheel
+        for (let r = 24; r < 150; r += 26) {
+          ctx.strokeStyle = r % 52 === 24 ? "rgba(255,102,0,0.38)" : "rgba(247,245,242,0.16)";
           ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.arc(
-            w * 0.5 + Math.sin(t * 2 + r) * 8,
-            h * 0.48,
-            r + Math.cos(t * 1.4) * 5,
+            w * 0.34 + Math.sin(t * 3 + r) * 10,
+            h * 0.56,
+            r + Math.cos(t * 2.2) * 6,
             0,
             Math.PI * 2
           );
           ctx.stroke();
         }
       } else if (reel.mode === "plasma") {
-        // Headlight beams slicing rain
+        // High-speed rain & light streaks
         ctx.strokeStyle = c1;
-        ctx.lineWidth = 2.5;
-        for (let i = 0; i < 14; i++) {
-          const x = ((i * 29 + t * 80) % (w + 60)) - 30;
-          const y = ((i * 53 + t * 240) % (h + 40)) - 20;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 16; i++) {
+          const x = ((i * 37 + t * 140) % (w + 60)) - 30;
+          const y = ((i * 61 + t * 320) % (h + 40)) - 20;
+          ctx.globalAlpha = 0.5;
           ctx.beginPath();
           ctx.moveTo(x, y);
-          ctx.lineTo(x - 10, y + 26);
+          ctx.lineTo(x - 16, y + 32);
           ctx.stroke();
         }
-        ctx.fillStyle = "#f7f5f2";
-        ctx.beginPath();
-        ctx.arc(w / 2 - 22, h * 0.45, 10, 0, Math.PI * 2);
-        ctx.arc(w / 2 + 22, h * 0.45, 10, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = 1;
       } else {
-        // Wheelie angle horizon waves
-        for (let l = 0; l < 5; l++) {
-          ctx.strokeStyle = l % 2 === 0 ? c1 : "rgba(247,245,242,0.5)";
-          ctx.lineWidth = 2.4;
+        // Wheelie speed arcs
+        for (let l = 0; l < 4; l++) {
+          ctx.strokeStyle = l % 2 === 0 ? "rgba(255,102,0,0.45)" : "rgba(247,245,242,0.22)";
+          ctx.lineWidth = 2.2;
           ctx.beginPath();
-          for (let x = 0; x <= w; x += 6) {
+          for (let x = 0; x <= w; x += 8) {
             const y =
-              h * 0.46 +
-              Math.sin(x * 0.035 + t * (2 + l * 0.3)) * (20 + l * 8) * Math.sin((x / w) * Math.PI);
+              h * 0.58 +
+              Math.sin(x * 0.025 + t * (2.2 + l * 0.4)) * (16 + l * 6) * Math.sin((x / w) * Math.PI);
             if (x === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
           }
           ctx.stroke();
         }
       }
+
+      // Draw photorealistic motorcycle with dynamic reel motion
+      const bikeImg = getReelBikeImage(reel.systemId, drawFrame);
+      if (bikeImg.complete && bikeImg.naturalWidth > 0) {
+        const aspect = bikeImg.naturalWidth / bikeImg.naturalHeight;
+        const drawW = w * 0.92;
+        const drawH = drawW / aspect;
+
+        let scale = 1.0;
+        let rot = 0;
+        let shiftX = Math.sin(t * 0.9) * 8;
+        let shiftY = Math.cos(t * 1.3) * 4;
+
+        if (reel.mode === "wireframe") {
+          scale = 1.05 + 0.06 * Math.sin(t * 1.1);
+        } else if (reel.mode === "neural") {
+          shiftX = Math.sin(t * 28) * 1.5;
+          rot = -0.02;
+        } else if (reel.mode === "horizon") {
+          rot = -0.18 + Math.sin(t * 1.4) * 0.04;
+          shiftY = -10;
+        } else {
+          rot = 0.02 + Math.sin(t * 1.2) * 0.02;
+        }
+
+        // Ground contact shadow
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5 + shiftX, h * 0.62, drawW * 0.42, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.translate(w * 0.5 + shiftX, h * 0.49 + shiftY);
+        ctx.rotate(rot);
+        ctx.scale(scale, scale);
+        ctx.drawImage(bikeImg, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+      }
     };
 
     drawFrame();
 
-    if (!active || paused || prefersReducedMotion()) return;
-
-    const loop = () => {
+    if (active && !paused && !prefersReducedMotion()) {
+      const loop = () => {
+        rafId = requestAnimationFrame(loop);
+        t += 0.018;
+        drawFrame();
+      };
       rafId = requestAnimationFrame(loop);
-      t += 0.018;
-      drawFrame();
-    };
-    rafId = requestAnimationFrame(loop);
+    }
 
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
   }, [reel, active, paused]);
 
   return <canvas ref={canvasRef} className="reel-card-canvas" />;
