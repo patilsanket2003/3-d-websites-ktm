@@ -530,8 +530,9 @@ const BIKE_FRAG = /* glsl */ `
     float stripPos = fract(uTime * 0.14) * 2.2 - 0.6;
     float strip = exp(-pow((vUv.x + normal.x * 0.18 - stripPos) * 5.2, 2.0)) * 0.14;
 
-    float rim = (1.0 - smoothstep(0.05, 0.55, vDepth)) * max(0.0, normal.x * uRimSide + 0.45);
-    vec3 rimGlow = uRimColor * rim * 0.20 * nonDark;
+    float upperBody = smoothstep(0.36, 0.58, vUv.y);
+    float rim = (1.0 - smoothstep(0.05, 0.55, vDepth)) * max(0.0, normal.x * uRimSide + 0.45) * upperBody;
+    vec3 rimGlow = uRimColor * rim * 0.16 * nonDark;
 
     float hlUvY = 1.0 - uHeadlightUv.y;
     float hlDist = distance(vUv, vec2(uHeadlightUv.x, hlUvY));
@@ -629,10 +630,10 @@ export function buildSystemMachine(
   const planeW = 2.0 / wbNorm;
   const planeH = planeW / meta.aspect;
 
-  const photoTex = getTexture(`/bikes/${model.id}.webp?v=5`, true);
-  const mapTex = getTexture(`/bikes/${model.id}-map.webp?v=5`, false);
+  const photoTex = getTexture(`/bikes/${model.id}.webp?v=6`, true);
+  const mapTex = getTexture(`/bikes/${model.id}-map.webp?v=6`, false);
   const maskTex = meta.hasMask
-    ? getTexture(`/bikes/${model.id}-mask.webp?v=5`, false)
+    ? getTexture(`/bikes/${model.id}-mask.webp?v=6`, false)
     : photoTex;
 
   const chosenFinish = initialFinish ?? model.defaultFinish ?? "orange";

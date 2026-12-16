@@ -114,7 +114,7 @@ export const LIGHTING_LOOKS: Record<LightingId, LightingLook> = {
     keyDir: [0.3, 0.9, 0.5],
     keyIntensity: 1.55,
     fillColor: "#9298a6",
-    rimColor: "#ff7722",
+    rimColor: "#dbe4f0",
     rimSide: 1.0,
     wetness: 0.72,
     railIntensity: 1.0,
