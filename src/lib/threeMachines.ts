@@ -15,10 +15,8 @@ interface BikeMetaEntry {
 
 const BIKE_META = bikeMetaRaw as unknown as Record<string, BikeMetaEntry>;
 
-/** Real 3D .glb models available in public/models/ */
-export const GLB_MODELS: Record<string, string> = {
-  "1390-super-duke-r": "/models/1390-super-duke-r.glb?v=3",
-};
+/** True 3D .glb overrides (keep empty unless a high-detail studio CAD mesh is added). */
+export const GLB_MODELS: Record<string, string> = {};
 
 export interface BuiltMachine {
   group: THREE.Group;

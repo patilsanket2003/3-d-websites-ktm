@@ -659,7 +659,7 @@ export function SystemsShowroom() {
         m.setMotionBlur(blurAmt);
         m.setLook(look);
 
-        const showBeam = isChosen ? curBeam * sim.focus : isHovered ? 0.45 : 0;
+        const showBeam = isChosen ? curBeam * sim.focus : 0;
         (m.beamCone.material as THREE.MeshBasicMaterial).opacity = showBeam * 0.24;
         (m.floorPatch.material as THREE.MeshBasicMaterial).opacity = showBeam * 0.36;
 
