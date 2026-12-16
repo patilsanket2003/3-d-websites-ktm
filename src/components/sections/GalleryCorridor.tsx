@@ -43,7 +43,7 @@ const PLINTH_PLACEMENTS = [
   { sysIdx: 4, s: 55, side: 2.35 },
 ];
 
-function createWallMuralTexture(): THREE.CanvasTexture {
+function createWallMuralTexture(includeTrustPromises = true): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 2048;
   canvas.height = 512;
@@ -103,16 +103,18 @@ function createWallMuralTexture(): THREE.CanvasTexture {
     ctx.fillRect(x, 512 - h, 32, h);
   }
 
-  // Room 4 (Trust): solid KTM orange with dealership promises
+  // Room 4 (Trust): solid KTM orange with dealership promises on left wall only
   ctx.fillStyle = "#ff6600";
   ctx.fillRect(1560, 0, 488, 512);
 
-  ctx.fillStyle = "#0b0b0c";
-  ctx.font = '900 28px "Saira", sans-serif';
-  ctx.fillText("ONLY GENUINE KTM PARTS", 1595, 190);
-  ctx.fillText("CERTIFIED TECHNICIANS", 1595, 250);
-  ctx.fillText("DELIVERY ACROSS INDIA", 1595, 310);
-  ctx.fillText("EASY EMI OPTIONS", 1595, 370);
+  if (includeTrustPromises) {
+    ctx.fillStyle = "#0b0b0c";
+    ctx.font = '900 28px "Saira", sans-serif';
+    ctx.fillText("ONLY GENUINE KTM PARTS", 1595, 190);
+    ctx.fillText("CERTIFIED TECHNICIANS", 1595, 250);
+    ctx.fillText("DELIVERY ACROSS INDIA", 1595, 310);
+    ctx.fillText("EASY EMI OPTIONS", 1595, 370);
+  }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -288,8 +290,14 @@ export function GalleryCorridor() {
       };
     });
 
-    const muralTex = createWallMuralTexture();
-    const wallMat = new THREE.MeshBasicMaterial({ map: muralTex, side: THREE.DoubleSide });
+    const leftWallMat = new THREE.MeshBasicMaterial({
+      map: createWallMuralTexture(true),
+      side: THREE.DoubleSide,
+    });
+    const rightWallMat = new THREE.MeshBasicMaterial({
+      map: createWallMuralTexture(false),
+      side: THREE.DoubleSide,
+    });
 
     const buildRibbon = (sideOffset: number, yBot: number, yTop: number, mat: THREE.Material) => {
       const positions: number[] = [];
@@ -321,8 +329,8 @@ export function GalleryCorridor() {
       scene.add(new THREE.Mesh(geo, mat));
     };
 
-    buildRibbon(-4.0, 0, 3.75, wallMat);
-    buildRibbon(4.0, 0, 3.75, wallMat);
+    buildRibbon(-4.0, 0, 3.75, leftWallMat);
+    buildRibbon(4.0, 0, 3.75, rightWallMat);
 
     const floorPositions: number[] = [];
     const floorIndices: number[] = [];
@@ -596,21 +604,38 @@ export function GalleryCorridor() {
       if (tickCount % 2 === 0) {
         const w = window.innerWidth;
         const h = window.innerHeight;
-        const nextBtns = plinthMeshes.map((pm) => {
+        let closestDist = Infinity;
+        let closestId = "";
+        const rawBtns = plinthMeshes.map((pm) => {
           const dist = pm.basePos.distanceTo(camera.position);
           tempVec.copy(pm.basePos);
           tempVec.y += 0.05;
           tempVec.project(camera);
-          const onScreen = tempVec.z < 1 && tempVec.z > -1 && dist < 20 && dist > 1.8;
+          const inView =
+            tempVec.z < 1 &&
+            tempVec.z > -1 &&
+            dist < 13.5 &&
+            dist > 2.0 &&
+            Math.abs(tempVec.x) < 0.78 &&
+            Math.abs(tempVec.y) < 0.85;
+          if (inView && dist < closestDist) {
+            closestDist = dist;
+            closestId = pm.sysId;
+          }
           return {
             id: pm.sysId,
             name: pm.name,
             x: (tempVec.x * 0.5 + 0.5) * w,
             y: (-tempVec.y * 0.5 + 0.5) * h + 28,
-            visible: onScreen,
+            visible: inView,
           };
         });
-        setPlinthScreen(nextBtns);
+        setPlinthScreen(
+          rawBtns.map((b) => ({
+            ...b,
+            visible: b.visible && b.id === closestId,
+          }))
+        );
       }
     };
 

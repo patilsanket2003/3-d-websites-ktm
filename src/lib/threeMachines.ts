@@ -333,7 +333,6 @@ function buildGlbMachine(
 const BIKE_VERT = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uRelief;
-  uniform vec3 uRestCam;
 
   varying vec2 vUv;
   varying float vDepth;
@@ -344,9 +343,9 @@ const BIKE_VERT = /* glsl */ `
     float depth = texture2D(uMap, uv).b;
     vDepth = depth;
 
-    vec4 worldPos = modelMatrix * vec4(position, 1.0);
-    vec3 toCam = normalize(uRestCam - worldPos.xyz);
-    worldPos.xyz += toCam * (depth - 0.42) * uRelief;
+    vec3 displaced = position;
+    displaced.z += (depth - 0.42) * uRelief;
+    vec4 worldPos = modelMatrix * vec4(displaced, 1.0);
     vWorldPos = worldPos.xyz;
 
     gl_Position = projectionMatrix * viewMatrix * worldPos;
@@ -423,7 +422,7 @@ const BIKE_FRAG = /* glsl */ `
       tex = acc / 11.0;
     }
 
-    if (tex.a < 0.06) discard;
+    if (tex.a < 0.26) discard;
 
     vec3 baseCol = repaintColor(tex.rgb, vUv);
 
@@ -479,7 +478,7 @@ const MIRROR_FRAG = /* glsl */ `
     vec2 ruv = clamp(vec2(vUv.x + ripple, vUv.y), 0.002, 0.998);
 
     vec4 tex = texture2D(uPhoto, ruv);
-    if (tex.a < 0.1) discard;
+    if (tex.a < 0.26) discard;
 
     vec3 col = tex.rgb;
     if (uFinishAmount > 0.01) {
@@ -507,7 +506,7 @@ const SHADOW_FRAG = /* glsl */ `
 
   void main() {
     float a = texture2D(uPhoto, vUv).a;
-    if (a < 0.1) discard;
+    if (a < 0.26) discard;
     float fade = smoothstep(0.0, 0.95, 1.0 - vUv.y);
     gl_FragColor = vec4(0.0, 0.0, 0.0, a * 0.42 * (0.4 + 0.6 * fade) * uDim);
   }
@@ -559,7 +558,7 @@ export function buildSystemMachine(
     uMap: { value: mapTex },
     uMask: { value: maskTex },
     uHasMask: { value: meta.hasMask ? 1.0 : 0.0 },
-    uRelief: { value: 0.42 },
+    uRelief: { value: 0.20 },
     uRestCam: { value: new THREE.Vector3(0, 1.5, 6.5) },
     uFinishPrimary: { value: new THREE.Color(finObj.primaryHex) },
     uFinishTrim: { value: new THREE.Color(finObj.frameHex) },
@@ -588,7 +587,8 @@ export function buildSystemMachine(
   });
 
   const bikeMesh = new THREE.Mesh(planeGeo, bikeMat);
-  const groundAnchorY = planeH * 0.5 - (1.0 - meta.frontTyre[1]) * planeH;
+  const contactY = meta.frontTyre[1] * 0.72 + meta.rearTyre[1] * 0.28;
+  const groundAnchorY = planeH * 0.5 - (1.0 - contactY) * planeH;
   bikeMesh.position.set(0, groundAnchorY, 0);
   bodyPivot.add(bikeMesh);
 

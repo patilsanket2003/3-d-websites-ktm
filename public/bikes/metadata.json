@@ -4,88 +4,88 @@
     "height": 921,
     "aspect": 1.1118,
     "rearTyre": [
-      0.1572,
-      0.8176
+      0.1553,
+      0.8208
     ],
     "frontTyre": [
-      0.8145,
-      0.9902
+      0.8184,
+      0.9946
     ],
     "headlight": [
-      0.6777,
-      0.1683
+      0.6797,
+      0.165
     ],
     "hasMask": true
   },
   "390-enduro-r": {
     "width": 1024,
-    "height": 858,
-    "aspect": 1.1935,
+    "height": 853,
+    "aspect": 1.2005,
     "rearTyre": [
-      0.209,
-      0.9056
+      0.1953,
+      0.9086
     ],
     "frontTyre": [
-      0.8672,
-      0.9907
+      0.8584,
+      0.9941
     ],
     "headlight": [
-      0.6416,
-      0.1655
+      0.6475,
+      0.1618
     ],
     "hasMask": false
   },
   "350-exc-f": {
     "width": 1024,
-    "height": 803,
-    "aspect": 1.2752,
+    "height": 801,
+    "aspect": 1.2784,
     "rearTyre": [
-      0.1562,
-      0.9116
+      0.1543,
+      0.9151
     ],
     "frontTyre": [
-      0.8203,
-      0.99
+      0.8223,
+      0.9938
     ],
     "headlight": [
       0.5664,
-      0.1756
+      0.1723
     ],
     "hasMask": true
   },
   "1390-super-duke-r": {
     "width": 1024,
-    "height": 855,
-    "aspect": 1.1977,
+    "height": 853,
+    "aspect": 1.2005,
     "rearTyre": [
-      0.1426,
-      0.8491
+      0.1406,
+      0.8523
     ],
     "frontTyre": [
-      0.8262,
-      0.9906
+      0.8281,
+      0.9941
     ],
     "headlight": [
       0.5762,
-      0.1591
+      0.1653
     ],
     "hasMask": false
   },
   "1290-super-adventure-s": {
     "width": 1024,
-    "height": 915,
-    "aspect": 1.1191,
+    "height": 912,
+    "aspect": 1.1228,
     "rearTyre": [
-      0.1699,
-      0.8852
+      0.167,
+      0.8882
     ],
     "frontTyre": [
-      0.8311,
-      0.9913
+      0.833,
+      0.9945
     ],
     "headlight": [
-      0.7939,
-      0.1694
+      0.666,
+      0.1941
     ],
     "hasMask": false
   }
