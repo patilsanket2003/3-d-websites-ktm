@@ -34,7 +34,7 @@
 
 .showroom-header {
   position: absolute;
-  top: clamp(78px, 11vh, 112px);
+  top: clamp(88px, 12vh, 118px);
   left: var(--gutter);
   z-index: 5;
   pointer-events: none;

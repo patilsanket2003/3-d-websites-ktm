@@ -88,20 +88,60 @@ function createHeadlightStage(
   patchX: number,
   patchZ = 0
 ): { beamCone: THREE.Mesh; floorPatch: THREE.Mesh } {
-  const beamGeo = new THREE.ConeGeometry(0.95, 3.4, 24, 1, true);
-  beamGeo.translate(0, -1.7, 0);
+  const beamGeo = new THREE.ConeGeometry(0.85, 3.2, 32, 1, true);
+  beamGeo.translate(0, -1.6, 0);
   beamGeo.rotateZ(Math.PI / 2);
-  const beamMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color("#9cc9ff"),
+  const beamMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color("#a8ceff") },
+      uOpacity: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      void main() {
+        vUv = uv;
+        vNormalView = normalize(normalMatrix * normal);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mv.xyz;
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      void main() {
+        if (uOpacity <= 0.002) discard;
+        vec3 n = normalize(vNormalView);
+        vec3 v = normalize(vViewPos);
+        // Feather cone edges softly to zero so there are no sharp polygon borders
+        float edgeFade = pow(abs(dot(n, v)), 2.2);
+        // Smooth longitudinal attenuation from lens (vUv.y=1) out into darkness (vUv.y=0)
+        float alongFade = smoothstep(0.0, 0.55, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
+        float alpha = edgeFade * alongFade * uOpacity * 1.35;
+        gl_FragColor = vec4(uColor, alpha);
+      }
+    `,
     transparent: true,
-    opacity: 0,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
   });
+  Object.defineProperty(beamMat, "opacity", {
+    get() {
+      return beamMat.uniforms.uOpacity.value;
+    },
+    set(val: number) {
+      beamMat.uniforms.uOpacity.value = val;
+    },
+  });
   const beamCone = new THREE.Mesh(beamGeo, beamMat);
-  beamCone.position.set(hlX, hlY, 0.1);
-  beamCone.rotation.z = -0.22;
+  beamCone.position.set(hlX, hlY, 0.08);
+  beamCone.rotation.z = -0.26;
 
   const patchGeo = new THREE.PlaneGeometry(2.6, 2.6);
   patchGeo.rotateX(-Math.PI / 2);
@@ -465,6 +505,9 @@ const BIKE_FRAG = /* glsl */ `
     if (tex.a < 0.26) discard;
 
     vec3 baseCol = repaintColor(tex.rgb, vUv);
+    float albedoLuma = dot(baseCol, vec3(0.299, 0.587, 0.114));
+    // Protect black rubber tyres, seats, and dark alloys from coloured rim/bounce spill
+    float nonDark = smoothstep(0.06, 0.24, albedoLuma);
 
     vec3 mapSample = texture2D(uMap, vUv).rgb;
     vec3 normal = normalize(vec3((mapSample.rg - 0.5) * 2.0, 0.72));
@@ -475,26 +518,27 @@ const BIKE_FRAG = /* glsl */ `
 
     vec3 rawLighting =
       uFillColor * 0.52 +
-      vec3(1.0, 0.65, 0.35) * bounce * 0.35 +
+      vec3(0.95, 0.78, 0.62) * bounce * 0.18 * nonDark +
       uKeyColor * wrapKey * uKeyIntensity * 0.62;
     vec3 neutralLuma = vec3(dot(rawLighting, vec3(0.299, 0.587, 0.114)));
-    vec3 lighting = max(vec3(0.24), mix(neutralLuma, rawLighting, 0.68));
+    vec3 lighting = max(vec3(0.26), mix(neutralLuma, rawLighting, 0.62));
 
     vec3 V = normalize(cameraPosition - vWorldPos);
     vec3 H = normalize(normalize(uKeyDir) + V);
-    float spec = pow(max(dot(normal, H), 0.0), 22.0) * 0.28 * uKeyIntensity;
+    float spec = pow(max(dot(normal, H), 0.0), 22.0) * 0.24 * uKeyIntensity;
 
     float stripPos = fract(uTime * 0.14) * 2.2 - 0.6;
-    float strip = exp(-pow((vUv.x + normal.x * 0.18 - stripPos) * 5.2, 2.0)) * 0.16;
+    float strip = exp(-pow((vUv.x + normal.x * 0.18 - stripPos) * 5.2, 2.0)) * 0.14;
 
     float rim = (1.0 - smoothstep(0.05, 0.55, vDepth)) * max(0.0, normal.x * uRimSide + 0.45);
-    vec3 rimGlow = uRimColor * rim * 0.42;
+    vec3 rimGlow = uRimColor * rim * 0.20 * nonDark;
 
     float hlUvY = 1.0 - uHeadlightUv.y;
     float hlDist = distance(vUv, vec2(uHeadlightUv.x, hlUvY));
     float hlFlare = exp(-(hlDist * hlDist) / 0.0028) * uHeadlightOn * 1.15;
 
-    vec3 finalCol = baseCol * lighting + vec3(spec + strip) + rimGlow + vec3(1.0, 0.95, 0.88) * hlFlare;
+    float specAtten = 0.35 + 0.65 * nonDark;
+    vec3 finalCol = baseCol * lighting + vec3((spec + strip) * specAtten) + rimGlow + vec3(1.0, 0.95, 0.88) * hlFlare;
     finalCol = finalCol / (1.0 + finalCol * 0.14);
     finalCol *= mix(0.42, 1.0, uDim);
 
@@ -585,10 +629,10 @@ export function buildSystemMachine(
   const planeW = 2.0 / wbNorm;
   const planeH = planeW / meta.aspect;
 
-  const photoTex = getTexture(`/bikes/${model.id}.webp?v=4`, true);
-  const mapTex = getTexture(`/bikes/${model.id}-map.webp?v=4`, false);
+  const photoTex = getTexture(`/bikes/${model.id}.webp?v=5`, true);
+  const mapTex = getTexture(`/bikes/${model.id}-map.webp?v=5`, false);
   const maskTex = meta.hasMask
-    ? getTexture(`/bikes/${model.id}-mask.webp?v=4`, false)
+    ? getTexture(`/bikes/${model.id}-mask.webp?v=5`, false)
     : photoTex;
 
   const chosenFinish = initialFinish ?? model.defaultFinish ?? "orange";

@@ -100,7 +100,7 @@
   width: 100%;
   height: 100%;
   transform: skewX(6deg);
-  padding: clamp(26px, 4vh, 52px) clamp(24px, 4vw, 56px);
+  padding: clamp(92px, 12vh, 116px) clamp(24px, 4vw, 56px) clamp(26px, 4vh, 52px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
