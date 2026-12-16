@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SYSTEMS } from "@/data/systems";
@@ -75,6 +76,9 @@ export function HeroWalkIn() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#07080b");
     scene.fog = new THREE.FogExp2("#07080b", 0.018);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
     const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 90);
     camera.position.set(0, 1.85, 25);

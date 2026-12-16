@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SYSTEMS } from "@/data/systems";
@@ -218,6 +219,9 @@ export function GalleryCorridor() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#f4f1eb");
     scene.fog = new THREE.Fog("#f4f1eb", 22, 62);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
     const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 70);
 

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import {
   FINISHES,
   FinishId,
@@ -12,7 +13,7 @@ import {
 } from "@/data/systems";
 import { appStore } from "@/lib/store";
 import { AdaptiveDPR, easeDt, isTouchDevice, prefersReducedMotion } from "@/lib/scroll";
-import { buildSystemMachine, BuiltMachine } from "@/lib/threeMachines";
+import { buildSystemMachine, BuiltMachine, GLB_MODELS } from "@/lib/threeMachines";
 import { Headline } from "../ui/Headline";
 import { HeatingParagraph } from "../ui/RollingText";
 import { Odometer } from "../ui/Odometer";
@@ -169,6 +170,10 @@ export function SystemsShowroom() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#0b0b0c");
     scene.fog = new THREE.FogExp2("#0b0b0c", 0.025);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
 
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 80);
 
@@ -419,10 +424,16 @@ export function SystemsShowroom() {
       if (!dragging) return;
       const dx = e.clientX - lastDragX;
       lastDragX = e.clientX;
-      simRef.current.dragTargetYaw = Math.max(
-        -0.42,
-        Math.min(0.42, simRef.current.dragTargetYaw + dx * 0.007)
-      );
+      const is3D = Boolean(simRef.current.selectedId && GLB_MODELS[simRef.current.selectedId]);
+      if (is3D) {
+        // Full 360° unlimited orbit for real .glb motorcycles
+        simRef.current.dragTargetYaw += dx * 0.011;
+      } else {
+        simRef.current.dragTargetYaw = Math.max(
+          -0.42,
+          Math.min(0.42, simRef.current.dragTargetYaw + dx * 0.007)
+        );
+      }
     };
     const onPointerUp = () => {
       dragging = false;
@@ -832,7 +843,11 @@ export function SystemsShowroom() {
                     }
                   }}
                 />
-                <div className="config-drag-hint">Drag the bike to look around it.</div>
+                <div className="config-drag-hint">
+                  {GLB_MODELS[selectedModel.id]
+                    ? "Drag 360° to inspect every angle of the 3D model."
+                    : "Drag the bike to look around it."}
+                </div>
               </div>
             </>
           )}

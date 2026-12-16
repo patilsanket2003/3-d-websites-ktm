@@ -2,9 +2,12 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { AdaptiveDPR, isTouchDevice, prefersReducedMotion } from "@/lib/scroll";
+import { applyBikePbrMaterials } from "@/lib/threeMachines";
 import { Headline } from "../ui/Headline";
 import { HeatingParagraph } from "../ui/RollingText";
 import "./EngineeringTeardown.css";
@@ -34,6 +37,29 @@ interface AssemblyPart {
   explodeOffset: THREE.Vector3;
 }
 
+function classifyGroup(meshName: string): string {
+  const n = meshName.toLowerCase();
+  if (n.includes("engine") || n.includes("radiator")) return "LC8 ENGINE";
+  if (n.includes("main_frame") || n.includes("subframe")) return "TRELLIS FRAME";
+  if (n.includes("fuel_tank") || n.includes("tank_") || n.includes("side_shroud")) return "FUEL TANK";
+  if (n.includes("fork") || n.includes("headlight") || n.includes("handlebar") || n.includes("grip") || n.includes("mirror") || n.includes("front_fender"))
+    return "WP FORKS";
+  if (n.includes("front_tyre") || n.includes("front_rim") || n.includes("front_spoke") || n.includes("front_disc") || n.includes("front_axle"))
+    return "WHEELS";
+  if (n.includes("exhaust")) return "EXHAUST";
+  return "SWINGARM";
+}
+
+const EXPLODE_VECTORS: Record<string, [number, number, number]> = {
+  "LC8 ENGINE": [0, -0.85, 0.55],
+  "TRELLIS FRAME": [-0.35, 0.85, -0.45],
+  "FUEL TANK": [0.25, 1.45, 0],
+  "WP FORKS": [1.55, 0.72, 0.25],
+  WHEELS: [2.15, -0.55, 0.45],
+  SWINGARM: [-1.85, -0.45, -0.35],
+  EXHAUST: [-1.15, -0.25, 1.1],
+};
+
 export function EngineeringTeardown() {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -61,8 +87,12 @@ export function EngineeringTeardown() {
     renderer.setPixelRatio(adaptive.getRatio());
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
 
     const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 60);
     camera.position.set(0.2, 1.3, 6.2);
     camera.lookAt(0, 0.1, 0);
@@ -70,123 +100,63 @@ export function EngineeringTeardown() {
     const root = new THREE.Group();
     scene.add(root);
 
-    const darkMetal = new THREE.MeshStandardMaterial({
-      color: "#1a1b20",
-      metalness: 0.82,
-      roughness: 0.3,
-    });
-    const orangePaint = new THREE.MeshStandardMaterial({
-      color: "#ff6600",
-      metalness: 0.45,
-      roughness: 0.22,
-    });
-    const chrome = new THREE.MeshStandardMaterial({
-      color: "#e2e5eb",
-      metalness: 0.94,
-      roughness: 0.14,
-    });
-    const tireMat = new THREE.MeshStandardMaterial({
-      color: "#121316",
-      metalness: 0.12,
-      roughness: 0.85,
-    });
-
     const parts: AssemblyPart[] = [];
-    const registerPart = (
-      name: string,
-      mesh: THREE.Object3D,
-      rest: [number, number, number],
-      explode: [number, number, number]
-    ) => {
-      mesh.position.set(...rest);
-      root.add(mesh);
+    const subGroups = new Map<string, THREE.Group>();
+
+    Object.entries(EXPLODE_VECTORS).forEach(([name, vec]) => {
+      const grp = new THREE.Group();
+      root.add(grp);
+      subGroups.set(name, grp);
       parts.push({
         name,
-        mesh,
-        restPos: new THREE.Vector3(...rest),
-        explodeOffset: new THREE.Vector3(...explode),
+        mesh: grp,
+        restPos: new THREE.Vector3(0, 0, 0),
+        explodeOffset: new THREE.Vector3(...vec),
       });
-    };
-
-    // 1. LC8 Engine
-    const engineGroup = new THREE.Group();
-    const block = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.56, 0.46), darkMetal);
-    const cyl1 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.42, 16), chrome);
-    cyl1.position.set(0.12, 0.28, 0);
-    cyl1.rotation.z = -0.35;
-    const cyl2 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.42, 16), chrome);
-    cyl2.position.set(-0.14, 0.28, 0);
-    cyl2.rotation.z = 0.35;
-    engineGroup.add(block, cyl1, cyl2);
-    registerPart("LC8 ENGINE", engineGroup, [-0.05, -0.25, 0], [0, -0.85, 0.55]);
-
-    // 2. Trellis Frame
-    const frameGroup = new THREE.Group();
-    [
-      [0, 0.16, 0.15, 1.0, 0.15],
-      [0, 0.16, -0.15, 1.0, 0.15],
-      [0.2, 0, 0.15, 0.72, -0.65],
-      [0.2, 0, -0.15, 0.72, -0.65],
-      [-0.45, 0.2, 0.13, 0.82, 0.4],
-      [-0.45, 0.2, -0.13, 0.82, 0.4],
-    ].forEach(([x, y, z, len, rot]) => {
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, len, 10), orangePaint);
-      tube.position.set(x, y, z);
-      tube.rotation.z = rot + Math.PI / 2;
-      frameGroup.add(tube);
     });
-    registerPart("TRELLIS FRAME", frameGroup, [0, 0.22, 0], [-0.4, 0.85, -0.45]);
 
-    // 3. Sculpted Fuel Tank
-    const tankGroup = new THREE.Group();
-    const tankBody = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.36, 0.48), orangePaint);
-    tankBody.rotation.z = -0.18;
-    const tankCap = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 16), chrome);
-    tankCap.position.set(0.05, 0.19, 0);
-    tankGroup.add(tankBody, tankCap);
-    registerPart("FUEL TANK", tankGroup, [0.2, 0.54, 0], [0.25, 1.45, 0]);
+    // Load the real 92-part 1390 Super Duke R GLB and explode its actual components
+    const loader = new GLTFLoader();
+    loader.load("/models/1390-super-duke-r.glb", (gltf) => {
+      const modelRoot = gltf.scene;
+      modelRoot.rotation.x = -Math.PI / 2;
+      modelRoot.updateMatrixWorld(true);
 
-    // 4. WP Front Forks & Cowl
-    const forksGroup = new THREE.Group();
-    [-0.12, 0.12].forEach((fz) => {
-      const fTube = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.032, 1.15, 12), chrome);
-      fTube.rotation.z = 0.38;
-      fTube.position.z = fz;
-      forksGroup.add(fTube);
+      const box = new THREE.Box3().setFromObject(modelRoot);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+
+      const scale = size.x > 0.01 ? 3.2 / size.x : 1;
+      applyBikePbrMaterials(modelRoot, "orange");
+
+      const meshes: THREE.Mesh[] = [];
+      modelRoot.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) meshes.push(obj);
+      });
+
+      meshes.forEach((m) => {
+        const groupName = classifyGroup(m.name);
+        const targetGrp = subGroups.get(groupName);
+        if (!targetGrp) return;
+
+        let holder = targetGrp.getObjectByName("calibrated-holder") as THREE.Group | undefined;
+        if (!holder) {
+          holder = new THREE.Group();
+          holder.name = "calibrated-holder";
+          holder.rotation.x = -Math.PI / 2;
+          holder.scale.setScalar(scale);
+          holder.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+          targetGrp.add(holder);
+        }
+        holder.add(m);
+      });
+
+      renderer.render(scene, camera);
     });
-    const cowl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.3), orangePaint);
-    cowl.position.set(0.22, 0.32, 0);
-    cowl.rotation.z = -0.25;
-    forksGroup.add(cowl);
-    registerPart("WP FORKS", forksGroup, [0.85, 0.18, 0], [1.65, 0.75, 0.2]);
 
-    // 5. Rear & Front Wheels
-    const makeWheel = () => {
-      const wg = new THREE.Group();
-      const tire = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.1, 16, 36), tireMat);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.035, 10, 32), orangePaint);
-      const disc = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.24, 24), chrome);
-      disc.position.z = 0.08;
-      wg.add(tire, rim, disc);
-      return wg;
-    };
-    registerPart("WHEELS", makeWheel(), [1.15, -0.45, 0], [2.15, -0.65, 0.45]);
-
-    // 6. Swingarm + Rear Wheel
-    const rearGroup = new THREE.Group();
-    const rWheel = makeWheel();
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.1, 0.28), chrome);
-    arm.position.set(0.4, 0.08, 0);
-    arm.rotation.z = 0.14;
-    rearGroup.add(rWheel, arm);
-    registerPart("SWINGARM", rearGroup, [-1.15, -0.45, 0], [-2.1, -0.55, -0.3]);
-
-    // 7. Exhaust System
-    const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.072, 0.82, 16), chrome);
-    exhaust.rotation.z = -1.12;
-    registerPart("EXHAUST", exhaust, [-0.82, 0.02, 0.24], [-1.35, -0.15, 1.05]);
-
-    scene.add(new THREE.AmbientLight("#8890a0", 0.95));
+    scene.add(new THREE.AmbientLight("#8890a0", 0.75));
     const key = new THREE.DirectionalLight("#ffffff", 1.85);
     key.position.set(4, 7, 5);
     scene.add(key);
@@ -220,6 +190,7 @@ export function EngineeringTeardown() {
     };
     window.addEventListener("resize", onResize, { passive: true });
 
+    const tempBox = new THREE.Box3();
     const tempVec = new THREE.Vector3();
     let rafId = 0;
     let lastNow = performance.now();
@@ -239,12 +210,12 @@ export function EngineeringTeardown() {
       smoothP += (scrollP - smoothP) * 0.14;
       const explodeAmount = Math.sin(smoothP * Math.PI);
 
-      root.rotation.y = -0.35 + smoothP * Math.PI * 0.85;
+      root.rotation.y = -0.38 + smoothP * Math.PI * 0.95;
       root.rotation.x = 0.12 * Math.sin(smoothP * Math.PI);
 
       const isNarrow = window.innerWidth < 768;
       if (isNarrow) {
-        camera.position.x = -1.6 + smoothP * 3.2;
+        camera.position.x = -1.5 + smoothP * 3.0;
         camera.position.z = 7.4;
       } else {
         camera.position.x = 0.15;
@@ -265,12 +236,16 @@ export function EngineeringTeardown() {
         const w = window.innerWidth;
         const h = window.innerHeight;
         const nextCallouts = parts.map((p) => {
-          p.mesh.getWorldPosition(tempVec);
+          tempBox.setFromObject(p.mesh);
+          if (tempBox.isEmpty()) {
+            return { name: p.name, x: 0, y: 0, visible: false };
+          }
+          tempBox.getCenter(tempVec);
           tempVec.project(camera);
           return {
             name: p.name,
             x: (tempVec.x * 0.5 + 0.5) * w,
-            y: (-tempVec.y * 0.5 + 0.5) * h - 24,
+            y: (-tempVec.y * 0.5 + 0.5) * h - 18,
             visible: showLabels && tempVec.z < 1,
           };
         });
@@ -284,6 +259,7 @@ export function EngineeringTeardown() {
       cancelAnimationFrame(rafId);
       st.kill();
       window.removeEventListener("resize", onResize);
+      pmrem.dispose();
       renderer.dispose();
     };
   }, []);
