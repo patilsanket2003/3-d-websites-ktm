@@ -168,7 +168,7 @@ export function FooterPlate() {
           <div className="footer-vehicle-stage">
             <img
               ref={vehicleRef}
-              src="/bikes/rc-390.webp"
+              src="/bikes/rc-390.webp?v=3"
               alt="KTM RC 390"
               className="footer-vehicle-svg"
             />

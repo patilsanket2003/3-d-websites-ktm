@@ -81,7 +81,7 @@ export function CartDrawer() {
               <div key={item.key} className="cart-item">
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <img
-                    src={`/bikes/${bike.id}.webp`}
+                    src={`/bikes/${bike.id}.webp?v=3`}
                     alt={bike.name}
                     style={{
                       width: 64,

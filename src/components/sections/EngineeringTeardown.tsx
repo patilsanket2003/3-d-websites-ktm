@@ -117,7 +117,7 @@ export function EngineeringTeardown() {
 
     // Load the real 92-part 1390 Super Duke R GLB and explode its actual components
     const loader = new GLTFLoader();
-    loader.load("/models/1390-super-duke-r.glb", (gltf) => {
+    loader.load("/models/1390-super-duke-r.glb?v=3", (gltf) => {
       const modelRoot = gltf.scene;
       modelRoot.rotation.x = -Math.PI / 2;
       modelRoot.updateMatrixWorld(true);
@@ -156,10 +156,13 @@ export function EngineeringTeardown() {
       renderer.render(scene, camera);
     });
 
-    scene.add(new THREE.AmbientLight("#8890a0", 0.75));
-    const key = new THREE.DirectionalLight("#ffffff", 1.85);
+    scene.add(new THREE.AmbientLight("#b8c0d0", 1.15));
+    const key = new THREE.DirectionalLight("#ffffff", 2.25);
     key.position.set(4, 7, 5);
     scene.add(key);
+    const frontFill = new THREE.DirectionalLight("#dbe7ff", 1.1);
+    frontFill.position.set(0, 3, 6);
+    scene.add(frontFill);
     const orangeRim = new THREE.PointLight("#ff6600", 16, 20);
     orangeRim.position.set(-4, 2, -3);
     scene.add(orangeRim);

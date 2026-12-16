@@ -48,7 +48,7 @@ export function CapabilitiesDoors() {
 
                 <div className="door-print-art">
                   <img
-                    src={`/bikes/${primaryId}.webp`}
+                    src={`/bikes/${primaryId}.webp?v=3`}
                     alt=""
                     aria-hidden="true"
                     className="door-print-img"
@@ -98,7 +98,7 @@ export function CapabilitiesDoors() {
 
                     <div className="door-visual-col">
                       <img
-                        src={`/bikes/${activeModel.id}.webp`}
+                        src={`/bikes/${activeModel.id}.webp?v=3`}
                         alt={activeModel.name}
                         className="door-svg-stage"
                       />

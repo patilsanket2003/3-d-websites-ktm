@@ -2,6 +2,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
   gap: 14px;
   padding: 6px 6px 6px 20px;
   border-radius: 999px;

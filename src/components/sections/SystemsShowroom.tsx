@@ -120,7 +120,7 @@ export function SystemsShowroom() {
         simRef.current.focus = 1;
         simRef.current.instantConfigJump = true;
       }
-      document.body.classList.add("scroll-locked");
+      document.body.classList.add("scroll-locked", "configurator-open");
     },
     []
   );
@@ -129,7 +129,7 @@ export function SystemsShowroom() {
     setSelectedId(null);
     setLightingId("studio");
     simRef.current.dragTargetYaw = 0;
-    document.body.classList.remove("scroll-locked");
+    document.body.classList.remove("scroll-locked", "configurator-open");
   }, []);
 
   useEffect(() => {
@@ -282,22 +282,22 @@ export function SystemsShowroom() {
           float fresnel = pow(1.0 - clamp(dot(V, vec3(0.0, 1.0, 0.0)), 0.0, 1.0), 2.4);
 
           float t = max(0.0, (-5.2 - vWorldPos.z) / max(0.05, -R.z));
-          float hitY = clamp((vWorldPos.y + R.y * t) / 10.5, 0.0, 1.0);
-          float hitX = clamp((vWorldPos.x + R.x * t) / 16.0, -1.2, 1.2);
+          float hitY = clamp((vWorldPos.y + R.y * t) / 5.8, 0.0, 1.0);
+          float hitX = clamp((vWorldPos.x + R.x * t) / 14.0, -1.2, 1.2);
 
           vec3 refl = mix(uLow, uMid, smoothstep(0.0, 0.48, hitY));
           refl = mix(refl, uHigh, smoothstep(0.45, 1.0, hitY));
           float d = distance(vec2(hitX, hitY), uSpotPos);
-          refl += uSpotColor * exp(-(d * d) / max(0.08, uSpotSize * uSpotSize)) * 0.35;
+          refl += uSpotColor * exp(-(d * d) / max(0.08, uSpotSize * uSpotSize)) * 0.45;
 
           float concrete = noise(vWorldPos.xz * 1.4) * 0.5 + noise(vWorldPos.xz * 4.5) * 0.5;
-          float sheen = mix(0.28, 1.0, concrete) * uWetness;
+          float sheen = mix(0.35, 1.0, concrete) * uWetness;
 
-          vec3 base = vec3(0.035, 0.037, 0.042);
-          vec3 col = mix(base, refl * 0.72, clamp(0.18 + fresnel * 0.72, 0.0, 0.92) * sheen);
+          vec3 base = vec3(0.06, 0.065, 0.075);
+          vec3 col = mix(base, refl * 1.35, clamp(0.28 + fresnel * 0.65, 0.0, 0.94) * sheen);
 
-          float edge = exp(-length(vWorldPos.xz) * 0.065);
-          gl_FragColor = vec4(col * (0.35 + 0.65 * edge), 1.0);
+          float edge = exp(-length(vWorldPos.xz) * 0.055);
+          gl_FragColor = vec4(col * (0.45 + 0.55 * edge), 1.0);
         }
       `,
     });
@@ -703,6 +703,7 @@ export function SystemsShowroom() {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("resize", onResize);
+      document.body.classList.remove("scroll-locked", "configurator-open");
       renderer.dispose();
     };
   }, []);

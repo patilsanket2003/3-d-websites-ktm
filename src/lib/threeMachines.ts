@@ -17,7 +17,7 @@ const BIKE_META = bikeMetaRaw as unknown as Record<string, BikeMetaEntry>;
 
 /** Real 3D .glb models available in public/models/ */
 export const GLB_MODELS: Record<string, string> = {
-  "1390-super-duke-r": "/models/1390-super-duke-r.glb",
+  "1390-super-duke-r": "/models/1390-super-duke-r.glb?v=3",
 };
 
 export interface BuiltMachine {
@@ -53,6 +53,73 @@ function getTexture(url: string, srgb = false): THREE.Texture {
   tex.magFilter = THREE.LinearFilter;
   textureCache.set(key, tex);
   return tex;
+}
+
+let softPatchTexture: THREE.CanvasTexture | null = null;
+
+/** Generates a radial falloff alpha texture so floor light pools feather softly instead of forming a hard oval. */
+function getSoftPatchTexture(): THREE.CanvasTexture | undefined {
+  if (typeof document === "undefined") return undefined;
+  if (softPatchTexture) return softPatchTexture;
+
+  const size = 256;
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    const r = size / 2;
+    const grad = ctx.createRadialGradient(r, r, 0, r, r, r);
+    grad.addColorStop(0.0, "rgba(255, 255, 255, 1.0)");
+    grad.addColorStop(0.32, "rgba(255, 255, 255, 0.55)");
+    grad.addColorStop(0.68, "rgba(255, 255, 255, 0.14)");
+    grad.addColorStop(1.0, "rgba(255, 255, 255, 0.0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  softPatchTexture = tex;
+  return tex;
+}
+
+/** Creates the volumetric downward-angled headlight cone and feathered floor light pool for a showroom machine. */
+function createHeadlightStage(
+  hlX: number,
+  hlY: number,
+  patchX: number,
+  patchZ = 0
+): { beamCone: THREE.Mesh; floorPatch: THREE.Mesh } {
+  const beamGeo = new THREE.ConeGeometry(0.95, 3.4, 24, 1, true);
+  beamGeo.translate(0, -1.7, 0);
+  beamGeo.rotateZ(Math.PI / 2);
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color("#9cc9ff"),
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const beamCone = new THREE.Mesh(beamGeo, beamMat);
+  beamCone.position.set(hlX, hlY, 0.1);
+  beamCone.rotation.z = -0.22;
+
+  const patchGeo = new THREE.PlaneGeometry(2.6, 2.6);
+  patchGeo.rotateX(-Math.PI / 2);
+  const patchMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color("#88bfff"),
+    map: getSoftPatchTexture(),
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const floorPatch = new THREE.Mesh(patchGeo, patchMat);
+  floorPatch.position.set(patchX, 0.015, patchZ);
+  floorPatch.scale.set(1.45, 1, 0.72);
+
+  return { beamCone, floorPatch };
 }
 
 /**
@@ -212,34 +279,9 @@ function buildGlbMachine(
 
   const chosenFinish = initialFinish ?? model.defaultFinish ?? "orange";
 
-  // Volumetric headlight cone (Night mode)
-  const beamGeo = new THREE.ConeGeometry(0.95, 3.4, 24, 1, true);
-  beamGeo.translate(0, -1.7, 0);
-  beamGeo.rotateZ(Math.PI / 2);
-  const beamMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color("#9cc9ff"),
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-  });
-  const beamCone = new THREE.Mesh(beamGeo, beamMat);
-  beamCone.position.set(1.05, 1.38, 0);
+  // Volumetric headlight cone (Night mode) and soft floor pool
+  const { beamCone, floorPatch } = createHeadlightStage(1.05, 1.38, 2.25, 0);
   bodyPivot.add(beamCone);
-
-  const patchGeo = new THREE.CircleGeometry(1.15, 24);
-  patchGeo.rotateX(-Math.PI / 2);
-  const patchMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color("#88bfff"),
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  const floorPatch = new THREE.Mesh(patchGeo, patchMat);
-  floorPatch.position.set(2.25, 0.015, 0);
-  floorPatch.scale.set(1.5, 1, 0.7);
   group.add(floorPatch);
 
   // Soft contact floor shadow under the 3D bike
@@ -433,10 +475,12 @@ const BIKE_FRAG = /* glsl */ `
     float wrapKey = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
     float bounce = clamp(-normal.y * 0.5 + 0.5, 0.0, 1.0) * 0.24;
 
-    vec3 lighting =
+    vec3 rawLighting =
       uFillColor * 0.52 +
       vec3(1.0, 0.65, 0.35) * bounce * 0.35 +
       uKeyColor * wrapKey * uKeyIntensity * 0.62;
+    vec3 neutralLuma = vec3(dot(rawLighting, vec3(0.299, 0.587, 0.114)));
+    vec3 lighting = max(vec3(0.24), mix(neutralLuma, rawLighting, 0.68));
 
     vec3 V = normalize(cameraPosition - vWorldPos);
     vec3 H = normalize(normalize(uKeyDir) + V);
@@ -543,10 +587,10 @@ export function buildSystemMachine(
   const planeW = 2.0 / wbNorm;
   const planeH = planeW / meta.aspect;
 
-  const photoTex = getTexture(`/bikes/${model.id}.webp`, true);
-  const mapTex = getTexture(`/bikes/${model.id}-map.webp`, false);
+  const photoTex = getTexture(`/bikes/${model.id}.webp?v=3`, true);
+  const mapTex = getTexture(`/bikes/${model.id}-map.webp?v=3`, false);
   const maskTex = meta.hasMask
-    ? getTexture(`/bikes/${model.id}-mask.webp`, false)
+    ? getTexture(`/bikes/${model.id}-mask.webp?v=3`, false)
     : photoTex;
 
   const chosenFinish = initialFinish ?? model.defaultFinish ?? "orange";
@@ -633,33 +677,13 @@ export function buildSystemMachine(
   const hlWorldX = (meta.headlight[0] - 0.5) * planeW;
   const hlWorldY = (1.0 - meta.headlight[1]) * planeH - (1.0 - meta.frontTyre[1]) * planeH;
 
-  const beamGeo = new THREE.ConeGeometry(0.95, 3.4, 24, 1, true);
-  beamGeo.translate(0, -1.7, 0);
-  beamGeo.rotateZ(Math.PI / 2);
-  const beamMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color("#9cc9ff"),
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-  });
-  const beamCone = new THREE.Mesh(beamGeo, beamMat);
-  beamCone.position.set(hlWorldX, Math.max(0.6, hlWorldY), 0.1);
+  const { beamCone, floorPatch } = createHeadlightStage(
+    hlWorldX,
+    Math.max(0.6, hlWorldY),
+    planeW * 0.65,
+    0.15
+  );
   bodyPivot.add(beamCone);
-
-  const patchGeo = new THREE.CircleGeometry(1.15, 24);
-  patchGeo.rotateX(-Math.PI / 2);
-  const patchMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color("#88bfff"),
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  const floorPatch = new THREE.Mesh(patchGeo, patchMat);
-  floorPatch.position.set(planeW * 0.65, 0.015, 0.15);
-  floorPatch.scale.set(1.5, 1, 0.7);
   group.add(floorPatch);
 
   return {
