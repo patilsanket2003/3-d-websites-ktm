@@ -113,7 +113,12 @@ export function SystemsShowroom() {
       setLabelsReady(true);
       setSelectedId(id);
       setLightingId("studio");
-      setFinishId(overrideFinish ?? model?.defaultFinish ?? "orange");
+      const allowed = model?.availableFinishes ?? ["orange"];
+      const validFinish =
+        overrideFinish && allowed.includes(overrideFinish)
+          ? overrideFinish
+          : model?.defaultFinish ?? allowed[0];
+      setFinishId(validFinish);
       simRef.current.dragTargetYaw = 0;
       simRef.current.dragYaw = 0;
       if (instant) {
@@ -784,21 +789,24 @@ export function SystemsShowroom() {
                   <span>Finish</span>
                   <span className="config-group-active">
                     {FINISHES.find((f) => f.id === finishId)?.name}
+                    {selectedModel.availableFinishes.length === 1 ? " (Single factory colorway)" : ""}
                   </span>
                 </div>
                 <div className="config-swatches" role="radiogroup" aria-label="Select finish">
-                  {FINISHES.map((fin) => (
-                    <button
-                      key={fin.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={finishId === fin.id}
-                      aria-label={fin.name}
-                      className={`config-swatch ${finishId === fin.id ? "is-active" : ""}`}
-                      style={{ background: fin.swatchHex }}
-                      onClick={() => setFinishId(fin.id)}
-                    />
-                  ))}
+                  {FINISHES.filter((fin) => selectedModel.availableFinishes.includes(fin.id)).map(
+                    (fin) => (
+                      <button
+                        key={fin.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={finishId === fin.id}
+                        aria-label={fin.name}
+                        className={`config-swatch ${finishId === fin.id ? "is-active" : ""}`}
+                        style={{ background: fin.swatchHex }}
+                        onClick={() => setFinishId(fin.id)}
+                      />
+                    )
+                  )}
                 </div>
               </div>
 

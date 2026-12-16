@@ -429,8 +429,8 @@ const BIKE_FRAG = /* glsl */ `
     float isOrange = isRedDom * isOrangeHue * smoothstep(0.32, 0.58, sat) * smoothstep(0.12, 0.28, cmax);
 
     float shade = pow(clamp(cmax, 0.0, 1.0), 1.18);
-    float specWhite = smoothstep(0.82, 0.98, cmin);
-    vec3 paintedOrange = mix(uFinishPrimary * shade * 1.12, col, specWhite * 0.85);
+    float specWhite = smoothstep(0.95, 0.995, cmin);
+    vec3 paintedOrange = mix(uFinishPrimary * shade * 1.12, col, specWhite * 0.25);
 
     if (uHasMask > 0.5) {
       vec3 m = texture2D(uMask, uv).rgb;
@@ -438,8 +438,8 @@ const BIKE_FRAG = /* glsl */ `
       float panelShade = m.g;
       float trimMask = m.b;
 
-      vec3 pCol = mix(uFinishPrimary * pow(max(panelShade, 0.08), 1.05) * 1.08, col, specWhite * 0.78);
-      vec3 tCol = mix(uFinishTrim * pow(max(cmax, 0.1), 1.15) * 1.08, col, specWhite * 0.78);
+      vec3 pCol = mix(uFinishPrimary * pow(max(panelShade, 0.14), 1.05) * 1.12, col, specWhite * 0.25);
+      vec3 tCol = mix(uFinishTrim * pow(max(cmax, 0.14), 1.1) * 1.08, col, specWhite * 0.25);
 
       vec3 outCol = mix(col, pCol, panelMask * uFinishAmount);
       outCol = mix(outCol, tCol, trimMask * uFinishAmount);
@@ -585,10 +585,10 @@ export function buildSystemMachine(
   const planeW = 2.0 / wbNorm;
   const planeH = planeW / meta.aspect;
 
-  const photoTex = getTexture(`/bikes/${model.id}.webp?v=3`, true);
-  const mapTex = getTexture(`/bikes/${model.id}-map.webp?v=3`, false);
+  const photoTex = getTexture(`/bikes/${model.id}.webp?v=4`, true);
+  const mapTex = getTexture(`/bikes/${model.id}-map.webp?v=4`, false);
   const maskTex = meta.hasMask
-    ? getTexture(`/bikes/${model.id}-mask.webp?v=3`, false)
+    ? getTexture(`/bikes/${model.id}-mask.webp?v=4`, false)
     : photoTex;
 
   const chosenFinish = initialFinish ?? model.defaultFinish ?? "orange";

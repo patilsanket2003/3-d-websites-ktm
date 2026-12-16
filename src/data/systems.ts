@@ -19,6 +19,7 @@ export interface SystemModel {
   category: string;
   shapeType: "adventure" | "naked" | "enduro" | "dualsport" | "sport";
   defaultFinish: FinishId;
+  availableFinishes: FinishId[];
   specs: SystemSpec[];
 }
 
@@ -179,6 +180,7 @@ export const SYSTEMS: SystemModel[] = [
     category: "Street",
     shapeType: "sport",
     defaultFinish: "blue",
+    availableFinishes: ["blue", "orange", "stealth"],
     specs: [
       { label: "Engine", value: "373cc, Single-cyl, DOHC" },
       { label: "Power", value: "43 HP @ 9000 rpm" },
@@ -201,6 +203,7 @@ export const SYSTEMS: SystemModel[] = [
     category: "Enduro",
     shapeType: "dualsport",
     defaultFinish: "orange",
+    availableFinishes: ["orange"],
     specs: [
       { label: "Engine", value: "398.7cc, Single-cyl, DOHC" },
       { label: "Power", value: "44 HP @ 8500 rpm" },
@@ -223,6 +226,7 @@ export const SYSTEMS: SystemModel[] = [
     category: "Enduro",
     shapeType: "enduro",
     defaultFinish: "white",
+    availableFinishes: ["white", "orange", "blue"],
     specs: [
       { label: "Engine", value: "350cc, Single-cyl, SOHC" },
       { label: "Power", value: "43 HP @ 9000 rpm" },
@@ -245,6 +249,7 @@ export const SYSTEMS: SystemModel[] = [
     category: "Naked",
     shapeType: "naked",
     defaultFinish: "orange",
+    availableFinishes: ["orange", "stealth"],
     specs: [
       { label: "Engine", value: "1350cc, V-Twin, LC8" },
       { label: "Power", value: "190 HP @ 10,000 rpm" },
@@ -267,6 +272,7 @@ export const SYSTEMS: SystemModel[] = [
     category: "Adventure",
     shapeType: "adventure",
     defaultFinish: "stealth",
+    availableFinishes: ["stealth", "orange"],
     specs: [
       { label: "Engine", value: "1301cc, V-Twin, LC8" },
       { label: "Power", value: "160 HP @ 9000 rpm" },
